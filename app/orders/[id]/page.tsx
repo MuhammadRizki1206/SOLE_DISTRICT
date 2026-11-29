@@ -464,9 +464,13 @@ function OrderDetailContent() {
         </div>
       </div>
 
-      <footer className="border-t border-black/10 px-5 py-8 md:px-10 print:hidden">
+        <footer className="border-t border-black/10 px-5 py-8 md:px-10">
         <div className="mx-auto max-w-7xl text-[9px] font-bold uppercase tracking-[2px] text-black/40">
-          © 2026 SOLE DISTRICT. All rights reserved.
+          <p>© 2026 SOLE DISTRICT. Your Sole. Your Statement.</p>
+          <p className="mt-2 text-black/30">
+            Tugas kelompok: Muhammad Rizki, Siti Nur Azzahrah &amp; Sri
+            Wulandari
+          </p>
         </div>
       </footer>
 
