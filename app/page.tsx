@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -13,10 +13,10 @@ import {
   Plus,
   Package,
 } from "lucide-react";
-import { useUI } from "@/app/components/ui-provider";
 
 import { products } from "@/app/data/product";
 import { useCartStore } from "@/app/stores/cart.store";
+import { useUI } from "@/app/components/ui-provider";
 
 const brands = [
   "All",
@@ -32,6 +32,8 @@ const brands = [
   "Reebok",
 ];
 
+const teamMembers = ["Muhammad Rizki", "Siti Nur Azzahrah", "Sri Wulandari"];
+
 const formatPrice = (price: number) =>
   new Intl.NumberFormat("id-ID", {
     style: "currency",
@@ -39,13 +41,27 @@ const formatPrice = (price: number) =>
     maximumFractionDigits: 0,
   }).format(price);
 
+const getInitials = (name: string) =>
+  name
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("");
+
 export default function Home() {
+  const { toast, pickSize } = useUI();
+
+  const [mounted, setMounted] = useState(false);
   const [search, setSearch] = useState("");
   const [activeBrand, setActiveBrand] = useState("All");
   const [mobileMenu, setMobileMenu] = useState(false);
 
   const addItem = useCartStore((state) => state.addItem);
   const cartItems = useCartStore((state) => state.items);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const totalItems = cartItems.reduce(
     (total, item) => total + item.quantity,
@@ -65,26 +81,24 @@ export default function Home() {
     });
   }, [activeBrand, search]);
 
-  const { toast, pickSize } = useUI();
+  const handleAddToCart = async (product: (typeof products)[number]) => {
+    const size = await pickSize({
+      title: "Select your size",
+      subtitle: `${product.brand} ${product.name}`,
+      sizes: product.sizes,
+      confirmText: "Add to bag",
+    });
 
-const handleAddToCart = async (product: (typeof products)[number]) => {
-  const size = await pickSize({
-    title: "Select your size",
-    subtitle: `${product.brand} ${product.name}`,
-    sizes: product.sizes,
-    confirmText: "Add to bag",
-  });
+    if (size === null) return;
 
-  if (size === null) return;
+    addItem(product, size);
 
-  addItem(product, size);
-
-  toast({
-    tone: "success",
-    title: "Added to bag",
-    message: `${product.name} (EU ${size})`,
-  });
-};
+    toast({
+      tone: "success",
+      title: "Added to bag",
+      message: `${product.name} (EU ${size})`,
+    });
+  };
 
   return (
     <main className="min-h-screen bg-[#f5f5f2] text-[#171717]">
@@ -116,11 +130,14 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
             <a href="#about" className="hover:text-[#8cae38]">
               About
             </a>
+            <a href="#team" className="hover:text-[#8cae38]">
+              Team
+            </a>
           </nav>
 
           <div className="flex items-center gap-4">
             <Link
-              href="/order"
+              href="/orders"
               className="flex items-center gap-2 text-sm font-bold"
             >
               <Package size={21} strokeWidth={1.8} />
@@ -142,7 +159,7 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
               <ShoppingBag size={21} strokeWidth={1.8} />
               <span className="hidden md:inline">BAG</span>
               <span className="absolute -right-3 -top-2 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#c7f36b] px-1 text-[10px] font-black">
-                {totalItems}
+                {mounted ? totalItems : 0}
               </span>
             </Link>
 
@@ -171,7 +188,10 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
               <a href="#about" onClick={() => setMobileMenu(false)}>
                 About
               </a>
-              <Link href="/order" onClick={() => setMobileMenu(false)}>
+              <a href="#team" onClick={() => setMobileMenu(false)}>
+                Team
+              </a>
+              <Link href="/orders" onClick={() => setMobileMenu(false)}>
                 My Orders
               </Link>
               <Link href="/wishlist" onClick={() => setMobileMenu(false)}>
@@ -400,6 +420,40 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
         </p>
       </section>
 
+      {/* Team */}
+      <section id="team" className="mx-auto max-w-360 px-5 py-20 md:px-10">
+        <div className="mb-10 text-center">
+          <p className="mb-3 text-[10px] font-black uppercase tracking-[4px] text-[#8cae38]">
+            Group project
+          </p>
+          <h2 className="text-4xl font-black uppercase tracking-[-2px] md:text-5xl">
+            Meet the team<span className="text-[#8cae38]">.</span>
+          </h2>
+          <p className="mx-auto mt-4 max-w-md text-sm text-black/50">
+            SOLE DISTRICT dibuat sebagai tugas kelompok oleh:
+          </p>
+        </div>
+
+        <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
+          {teamMembers.map((name, index) => (
+            <div
+              key={name}
+              className="border border-black/10 bg-white p-7 text-center transition hover:border-black"
+            >
+              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center bg-[#171717] text-lg font-black text-[#c7f36b]">
+                {getInitials(name)}
+              </div>
+              <p className="text-sm font-black uppercase tracking-tight">
+                {name}
+              </p>
+              <p className="mt-2 text-[9px] font-bold uppercase tracking-widest text-black/40">
+                Member {String(index + 1).padStart(2, "0")}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="bg-[#171717] px-5 py-12 text-white md:px-10">
         <div className="mx-auto flex max-w-360 flex-col justify-between gap-8 md:flex-row md:items-center">
@@ -419,7 +473,10 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
             <a href="#brands" className="hover:text-[#c7f36b]">
               Brands
             </a>
-            <Link href="/order" className="hover:text-[#c7f36b]">
+            <a href="#team" className="hover:text-[#c7f36b]">
+              Team
+            </a>
+            <Link href="/orders" className="hover:text-[#c7f36b]">
               My Orders
             </Link>
             <Link href="/cart" className="hover:text-[#c7f36b]">
@@ -428,8 +485,12 @@ const handleAddToCart = async (product: (typeof products)[number]) => {
           </div>
         </div>
 
-        <div className="mx-auto mt-12 max-w-360 border-t border-white/10 pt-6 text-[10px] text-white/30">
-          © 2026 SOLE DISTRICT. DEMO MARKETPLACE PROJECT.
+        <div className="mx-auto mt-12 flex max-w-360 flex-col justify-between gap-2 border-t border-white/10 pt-6 text-[10px] text-white/30 md:flex-row">
+          <p>© 2026 SOLE DISTRICT. DEMO MARKETPLACE PROJECT.</p>
+          <p>
+            Tugas kelompok: Muhammad Rizki, Siti Nur Azzahrah &amp; Sri
+            Wulandari
+          </p>
         </div>
       </footer>
     </main>
