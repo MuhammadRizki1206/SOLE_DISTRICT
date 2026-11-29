@@ -137,7 +137,7 @@ export default function Home() {
 
           <div className="flex items-center gap-4">
             <Link
-              href="/orders"
+              href="/order"
               className="flex items-center gap-2 text-sm font-bold"
             >
               <Package size={21} strokeWidth={1.8} />
@@ -191,7 +191,7 @@ export default function Home() {
               <a href="#team" onClick={() => setMobileMenu(false)}>
                 Team
               </a>
-              <Link href="/orders" onClick={() => setMobileMenu(false)}>
+              <Link href="/order" onClick={() => setMobileMenu(false)}>
                 My Orders
               </Link>
               <Link href="/wishlist" onClick={() => setMobileMenu(false)}>
@@ -476,7 +476,7 @@ export default function Home() {
             <a href="#team" className="hover:text-[#c7f36b]">
               Team
             </a>
-            <Link href="/orders" className="hover:text-[#c7f36b]">
+            <Link href="/order" className="hover:text-[#c7f36b]">
               My Orders
             </Link>
             <Link href="/cart" className="hover:text-[#c7f36b]">
