@@ -7,7 +7,6 @@ import Image from "next/image";
 import {
   ArrowLeft,
   CheckCircle2,
-  Printer,
   Package,
   MapPin,
   CreditCard,
@@ -73,6 +72,8 @@ const formatDate = (date: string) =>
     minute: "2-digit",
   }).format(new Date(date));
 
+const ITEM_GRID = "md:grid-cols-[1fr_60px_50px_110px_110px]";
+
 function OrderDetailContent() {
   const params = useParams<{ id: string }>();
 
@@ -80,14 +81,19 @@ function OrderDetailContent() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const orders: Order[] = JSON.parse(
-      localStorage.getItem("sole-district-orders") || "[]"
-    );
+    try {
+      const orders: Order[] = JSON.parse(
+        localStorage.getItem("sole-district-orders") || "[]"
+      );
 
-    const foundOrder = orders.find((item) => item.id === params.id);
-
-    setOrder(foundOrder || null);
-    setIsLoading(false);
+      const foundOrder = orders.find((item) => item.id === params.id);
+      setOrder(foundOrder || null);
+    } catch (error) {
+      console.error(error);
+      setOrder(null);
+    } finally {
+      setIsLoading(false);
+    }
   }, [params.id]);
 
   const handlePrint = () => {
@@ -107,9 +113,7 @@ function OrderDetailContent() {
   if (!order) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-[#f5f5f2] px-5 text-center">
-        <h1 className="text-3xl font-black uppercase">
-          Order Not Found.
-        </h1>
+        <h1 className="text-3xl font-black uppercase">Order Not Found.</h1>
         <p className="mt-3 text-sm text-black/50">
           We couldn&apos;t find this order in your browser storage.
         </p>
@@ -123,18 +127,14 @@ function OrderDetailContent() {
     );
   }
 
-  const isPaid =
-    order.status === "paid" || order.paymentStatus === "paid";
+  const isPaid = order.status === "paid" || order.paymentStatus === "paid";
 
   return (
     <main className="min-h-screen bg-[#f5f5f2] text-[#171717]">
       {/* Header */}
       <header className="border-b border-black/10 print:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-10">
-          <Link
-            href="/"
-            className="text-xl font-black tracking-[-1.5px]"
-          >
+          <Link href="/" className="text-xl font-black tracking-[-1.5px]">
             SOLE<span className="text-[#8da83e]">.</span>DISTRICT
           </Link>
 
@@ -145,18 +145,16 @@ function OrderDetailContent() {
       </header>
 
       <div className="mx-auto max-w-5xl px-5 py-10 md:px-10 md:py-16">
-        {/* Confirmation */}
-        <div className="mb-10 border border-black/10 bg-white p-7 text-center md:p-12">
+        {/* Confirmation (not printed) */}
+        <div className="mb-10 border border-black/10 bg-white p-7 text-center md:p-12 print:hidden">
           <div
             className={`mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full ${
-              isPaid ? "bg-[#e9f3d8] text-green-700" : "bg-yellow-100 text-yellow-700"
+              isPaid
+                ? "bg-[#e9f3d8] text-green-700"
+                : "bg-yellow-100 text-yellow-700"
             }`}
           >
-            {isPaid ? (
-              <CheckCircle2 size={34} />
-            ) : (
-              <Package size={34} />
-            )}
+            {isPaid ? <CheckCircle2 size={34} /> : <Package size={34} />}
           </div>
 
           <p className="mb-3 text-[10px] font-black uppercase tracking-[4px] text-[#8da83e]">
@@ -181,14 +179,16 @@ function OrderDetailContent() {
             <span className="text-xs font-black">{order.id}</span>
           </div>
 
-          <div className="mt-7 flex flex-wrap justify-center gap-3 print:hidden">
-            <button
-              onClick={handlePrint}
-              className="flex items-center gap-2 bg-[#171717] px-6 py-4 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-[#8da83e] hover:text-black"
-            >
-              <Printer size={15} />
-              Print Invoice
-            </button>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            {!isPaid && (
+              <Link
+                href={`/payment/${order.id}`}
+                className="flex items-center gap-2 bg-[#c7f36b] px-6 py-4 text-[10px] font-black uppercase tracking-widest text-black transition hover:bg-[#171717] hover:text-white"
+              >
+                <CreditCard size={15} />
+                Pay Now
+              </Link>
+            )}
 
             <Link
               href="/order"
@@ -201,7 +201,10 @@ function OrderDetailContent() {
         </div>
 
         {/* Invoice */}
-        <div id="invoice" className="border border-black/10 bg-white p-6 md:p-10">
+        <div
+          id="invoice"
+          className="border border-black/10 bg-white p-6 md:p-10"
+        >
           <div className="flex flex-col justify-between gap-6 border-b border-black/10 pb-8 md:flex-row md:items-start">
             <div>
               <p className="text-2xl font-black tracking-[-1.5px]">
@@ -230,9 +233,7 @@ function OrderDetailContent() {
                   Order Date
                 </span>
               </div>
-              <p className="text-xs font-bold">
-                {formatDate(order.createdAt)}
-              </p>
+              <p className="text-xs font-bold">{formatDate(order.createdAt)}</p>
             </div>
 
             <div>
@@ -309,7 +310,10 @@ function OrderDetailContent() {
               </p>
 
               <p className="mt-3 text-xs font-bold">
-                Shipping Fee: {formatPrice(order.shipping.price)}
+                Shipping Fee:{" "}
+                {order.shipping.price === 0
+                  ? "Free"
+                  : formatPrice(order.shipping.price)}
               </p>
 
               {order.paymentMethod && (
@@ -319,6 +323,17 @@ function OrderDetailContent() {
                   </p>
                   <p className="mt-2 text-xs font-bold">
                     {order.paymentMethod}
+                  </p>
+                </>
+              )}
+
+              {order.paymentNumber && (
+                <>
+                  <p className="mt-4 text-[9px] font-black uppercase tracking-widest text-black/40">
+                    Payment Number
+                  </p>
+                  <p className="mt-2 break-all text-xs font-bold">
+                    {order.paymentNumber}
                   </p>
                 </>
               )}
@@ -342,10 +357,13 @@ function OrderDetailContent() {
               Order Items
             </h3>
 
-            <div className="hidden grid-cols-[1fr_70px_100px_110px] border-b border-black/10 pb-3 text-[9px] font-black uppercase tracking-widest text-black/40 md:grid">
+            <div
+              className={`hidden grid-cols-1 border-b border-black/10 pb-3 text-[9px] font-black uppercase tracking-widest text-black/40 md:grid ${ITEM_GRID}`}
+            >
               <span>Product</span>
               <span className="text-center">Size</span>
               <span className="text-center">Qty</span>
+              <span className="text-right">Price</span>
               <span className="text-right">Subtotal</span>
             </div>
 
@@ -353,7 +371,7 @@ function OrderDetailContent() {
               {order.items.map((item, index) => (
                 <div
                   key={`${item.product.id}-${item.size}-${index}`}
-                  className="grid grid-cols-1 gap-4 py-5 md:grid-cols-[1fr_70px_100px_110px] md:items-center"
+                  className={`grid grid-cols-1 gap-4 py-5 md:items-center ${ITEM_GRID}`}
                 >
                   <div className="flex items-center gap-4">
                     <div className="relative h-16 w-16 shrink-0 bg-[#f0f0eb]">
@@ -374,7 +392,8 @@ function OrderDetailContent() {
                         {item.product.name}
                       </p>
                       <p className="mt-1 text-[10px] text-black/40 md:hidden">
-                        Size {item.size} EU · Qty {item.quantity}
+                        Size {item.size} EU · Qty {item.quantity} ·{" "}
+                        {formatPrice(item.product.price)} each
                       </p>
                     </div>
                   </div>
@@ -385,6 +404,10 @@ function OrderDetailContent() {
 
                   <p className="hidden text-center text-xs font-bold md:block">
                     {item.quantity}
+                  </p>
+
+                  <p className="hidden text-right text-xs font-bold md:block">
+                    {formatPrice(item.product.price)}
                   </p>
 
                   <p className="text-xs font-black md:text-right">
@@ -400,15 +423,15 @@ function OrderDetailContent() {
             <div className="space-y-4">
               <div className="flex justify-between text-xs">
                 <span className="text-black/50">Subtotal</span>
-                <span className="font-bold">
-                  {formatPrice(order.subtotal)}
-                </span>
+                <span className="font-bold">{formatPrice(order.subtotal)}</span>
               </div>
 
               <div className="flex justify-between text-xs">
                 <span className="text-black/50">Shipping</span>
                 <span className="font-bold">
-                  {formatPrice(order.shipping.price)}
+                  {order.shipping.price === 0
+                    ? "Free"
+                    : formatPrice(order.shipping.price)}
                 </span>
               </div>
 
@@ -459,12 +482,12 @@ function OrderDetailContent() {
             className="flex items-center justify-center gap-2 bg-[#171717] px-6 py-4 text-[10px] font-black uppercase tracking-widest text-white transition hover:bg-[#8da83e] hover:text-black"
           >
             <Download size={14} />
-            Download Invoice
+            Print / Save as PDF
           </button>
         </div>
       </div>
 
-        <footer className="border-t border-black/10 px-5 py-8 md:px-10">
+      <footer className="border-t border-black/10 px-5 py-8 md:px-10 print:hidden">
         <div className="mx-auto max-w-7xl text-[9px] font-bold uppercase tracking-[2px] text-black/40">
           <p>© 2026 SOLE DISTRICT. Your Sole. Your Statement.</p>
           <p className="mt-2 text-black/30">
