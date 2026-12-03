@@ -12,6 +12,7 @@ import {
   X,
   Plus,
   Package,
+  Zap
 } from "lucide-react";
 
 import { products } from "@/app/data/product";
@@ -103,9 +104,14 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-[#f5f5f2] text-[#171717]">
       {/* Announcement */}
-      <div className="bg-[#c7f36b] px-4 py-2 text-center text-[10px] font-black uppercase tracking-[2px]">
-        Free shipping on orders above Rp 2.000.000
-      </div>
+      {/* Announcement */}
+<Link
+  href="/flash-sale"
+  className="flex items-center justify-center gap-2 bg-[#c7f36b] px-4 py-2 text-center text-[10px] font-black uppercase tracking-[2px] transition hover:bg-white"
+>
+  <Zap size={12} />
+  Flash sale simulation · Free shipping above Rp 2.000.000
+</Link>
 
       {/* Navbar */}
       <header className="sticky top-0 z-50 border-b border-black/10 bg-[#f5f5f2]/95 backdrop-blur-md">
@@ -136,6 +142,7 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-4">
+            
             <Link
               href="/order"
               className="flex items-center gap-2 text-sm font-bold"
